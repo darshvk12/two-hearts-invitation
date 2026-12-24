@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Make guest links</title>
+<link rel="icon" href="assets/ganesh.webp">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Playfair+Display:wght@600&display=swap">
+<style>
+* { box-sizing: border-box; } body { margin: 0; background: #FBE6DB; color: #5B3340; font: 19px/1.5 "EB Garamond", Georgia, serif; padding: 7vh 20px; } main { max-width: 760px; margin: auto; }
+h1 { font: 600 clamp(32px, 6vw, 46px)/1.1 "Playfair Display", serif; color: #5E0B2E; margin: 0 0 10px; } label { display: block; margin-top: 22px; font-weight: 500; color: #5E0B2E; }
+input, textarea { display: block; width: 100%; margin-top: 6px; font: inherit; color: #5E0B2E; background: #FFF9F2; border: 1.5px solid #A8702A; border-radius: 10px; padding: 12px 14px; } textarea { min-height: 170px; }
+#warn { background: #FFF1C9; border-radius: 10px; padding: 12px 16px; margin-top: 12px; } #warn[hidden] { display: none; }
+ul { list-style: none; padding: 0; margin: 28px 0 0; } li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 0; border-top: 1px solid #DDB896; } li b { flex: 1 1 220px; font-weight: 500; font-size: 21px; color: #5E0B2E; overflow-wrap: anywhere; }
+button, a { font: 500 17px/1 "EB Garamond", serif; min-height: 44px; border-radius: 99px; padding: 0 20px; border: 1.5px solid #5E0B2E; display: inline-flex; align-items: center; cursor: pointer; text-decoration: none; background: none; color: #5E0B2E; } a.send { background: #5E0B2E; color: #FFF3E6; } a:hover, button:hover { background: #86143F; color: #FFF3E6; } :focus-visible { outline: 3px solid #86143F; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Make guest links</h1>
+  <p>Type one guest or family on each line. Each gets a link that opens the invitation with their name on it.</p>
+  <label>Website address<input id="site" type="url"></label>
+  <p id="warn" role="status">This address only works on your computer. Put in the website's real address before sending any links.</p>
+  <label>Guests<textarea id="names" placeholder="Sharma family&#10;Priya and Rohan"></textarea></label>
+  <ul id="out"></ul>
+</main>
+<script src="config.js"></script>
+<script>
+  const C = window.INVITE, q = s => document.querySelector(s), site = q("#site"), names = q("#names"), out = q("#out"), store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  site.value = new URL(".", location.href).href; names.value = store.get("guests") || "";
+  function draw() {
+    store.set("guests", names.value); let base; try { base = new URL(site.value); base.hash = ""; } catch (e) { base = null; }
+    q("#warn").hidden = !!base && !/^(localhost|127\.|\[::1)/.test(base.hostname) && base.protocol !== "file:"; out.replaceChildren(); if (!base) return;
+    names.value.split("\n").map(n => n.replace(/\s+/g, " ").trim().slice(0, 60)).filter(Boolean).forEach(n => {
+      const link = base.href + "#for=" + encodeURIComponent(n).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16)), text = `Dear ${n},\n\nWith joy, we invite you to the wedding of ${C.bride} and ${C.groom} on ${C.date}.\n\nPlease open your invitation:\n${link}`;
+      const li = document.createElement("li"), b = document.createElement("b"), copy = document.createElement("button"), send = document.createElement("a"); b.textContent = n; copy.textContent = "Copy link"; copy.onclick = async () => { try { await navigator.clipboard.writeText(link); copy.textContent = "Copied"; } catch (e) { prompt("Copy this link:", link); } setTimeout(() => copy.textContent = "Copy link", 1600); };
+      send.textContent = "Send on WhatsApp"; send.className = "send"; send.href = "https://wa.me/?text=" + encodeURIComponent(text); send.target = "_blank"; send.rel = "noopener"; li.append(b, copy, send); out.append(li);
+    });
+  }
+  site.oninput = names.oninput = draw; draw();
+</script>
+</body>
+</html>
